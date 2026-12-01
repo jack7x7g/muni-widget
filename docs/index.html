@@ -1,0 +1,500 @@
+<!doctype html>
+<!-- Required Notice: Copyright (c) 2026 Jack Harper. License: PolyForm Noncommercial 1.0.0 (see LICENSE). Noncommercial use only. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Muni Arrivals</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Muni">
+<meta name="theme-color" content="#0d0f16">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; connect-src https://api.511.org; base-uri 'none'; form-action 'none'">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root { --red: #E31837; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    color: rgba(255,255,255,0.96);
+    font-family: -apple-system, "SF Pro Text", "SF Pro Display", Helvetica, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background: #0d0f16 radial-gradient(120% 80% at 80% -10%, #2a2f4a 0%, #14172a 45%, #0a0b12 100%) fixed;
+    padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 14px);
+  }
+  #card {
+    position: relative; max-width: 440px; margin: 0 auto; padding: 18px 18px 16px; border-radius: 26px;
+    background:
+      linear-gradient(145deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.05) 40%, rgba(255,255,255,0.02) 100%),
+      rgba(26, 28, 38, 0.62);
+    border: 0.5px solid rgba(255,255,255,0.28);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.38), inset 0 -1px 0 rgba(255,255,255,0.06), inset 0 0 18px rgba(255,255,255,0.05), 0 12px 40px rgba(0,0,0,0.35);
+  }
+  .title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 14px; }
+  .title .logo { height: 24px; width: auto; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.35)); }
+  .title .sub { opacity: .55; font-weight: 600; }
+  .btns { margin-left: auto; display: flex; gap: 8px; }
+  .btn { width: 34px; height: 34px; line-height: 34px; text-align: center; font-size: 17px; border-radius: 50%; cursor: pointer; user-select: none; -webkit-user-select: none; border: 0; padding: 0; color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.12); box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.3); font-family: inherit; }
+  .btn.on { background: var(--red); color: #fff; }
+  .btn.busy { opacity: .5; }
+  .addrow { display: none; gap: 8px; margin-bottom: 14px; }
+  .addrow.open { display: flex; }
+  input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: #fff; padding: 9px 12px; border-radius: 12px; border: 0.5px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); outline: none; }
+  input::placeholder { color: rgba(255,255,255,0.45); }
+  input.bad { border-color: #ff6b82; }
+  .go { font: inherit; font-size: 14px; font-weight: 600; color: #fff; padding: 0 16px; border-radius: 12px; border: none; cursor: pointer; background: var(--red); }
+  .stale { font-size: 12px; color: #ff9b9b; margin-bottom: 10px; }
+  .block { padding-bottom: 16px; margin-bottom: 16px; border-bottom: 0.5px solid rgba(255,255,255,0.14); }
+  .block:last-of-type { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+  .head { display: flex; align-items: center; gap: 8px; }
+  .badge { flex: none; min-width: 28px; text-align: center; font-size: 13px; font-weight: 800; color: #fff; background: var(--red); padding: 3px 8px; border-radius: 8px; box-shadow: 0 1px 4px rgba(227,24,55,0.4), inset 0 0.5px 0 rgba(255,255,255,0.35); }
+  .label { font-size: 16px; font-weight: 600; letter-spacing: -0.1px; }
+  .remove { flex: none; margin-left: auto; font-size: 20px; line-height: 1; cursor: pointer; user-select: none; -webkit-user-select: none; opacity: .35; padding: 6px 8px; margin-right: -8px; }
+  .where { font-size: 12px; opacity: .55; margin: 1px 0 7px; }
+  .where .walk { display: block; }
+  .times { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; row-gap: 2px; }
+  .times > span { white-space: nowrap; }
+  .big { color: #fff; text-shadow: 0 0 18px rgba(227,24,55,0.55); font-size: 38px; font-weight: 600; letter-spacing: -1px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .unit { font-size: 13px; font-weight: 600; color: #ff6b82; opacity: .9; margin-left: 2px; margin-right: 4px; }
+  .small { font-size: 21px; font-weight: 500; opacity: .72; font-variant-numeric: tabular-nums; }
+  .tag { font-size: 11px; font-weight: 700; padding: 2px 7px; margin-left: 2px; border-radius: 999px; background: rgba(227,24,55,0.85); color: #fff; vertical-align: middle; }
+  .tilde { font-size: 16px; font-weight: 500; opacity: .6; }
+  .crowd { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ffb84d; margin: 0 5px 2px 0; vertical-align: middle; }
+  .none { font-size: 14px; opacity: .55; }
+  .foot { font-size: 11px; opacity: .4; margin-top: 14px; }
+  .foot + .foot { margin-top: 2px; }
+  .foot.low { color: #ff6b82; opacity: .9; }
+  .foot a { color: inherit; text-decoration: underline; cursor: pointer; }
+  .nearbox { display: none; margin: -4px 0 14px; }
+  .nearbox.open { display: block; }
+  .link { font: inherit; font-size: 14px; font-weight: 600; color: #ff6b82; background: none; border: 0; padding: 4px 0; cursor: pointer; }
+  .link[disabled] { opacity: .5; }
+  .nmsg { font-size: 13px; opacity: .7; margin: 6px 0; }
+  .nmsg.err { color: #ff9b9b; opacity: 1; }
+  .nrow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 0.5px solid rgba(255,255,255,0.14); }
+  .ninfo { flex: 1; min-width: 0; }
+  .nname { font-size: 15px; font-weight: 600; }
+  .nsub { font-size: 12px; opacity: .55; margin: 1px 0 3px; }
+  .nsvc { font-size: 13px; opacity: .85; }
+  .nsvc b { color: #ff6b82; font-weight: 700; }
+  .nadd { flex: none; font: inherit; font-size: 13px; font-weight: 600; color: #fff; padding: 7px 14px; border-radius: 12px; border: none; cursor: pointer; background: var(--red); }
+  .nadd[disabled] { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.6); cursor: default; }
+  .nnote { font-size: 11px; opacity: .4; margin-top: 6px; }
+  /* token prompt */
+  #gate { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(8,9,14,0.82); }
+  #gate.open { display: flex; }
+  #gate .box { width: 100%; max-width: 400px; padding: 22px 20px; border-radius: 24px; background: #1b1e2c; border: 0.5px solid rgba(255,255,255,0.25); box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+  #gate h2 { margin: 0 0 8px; font-size: 18px; }
+  #gate p { margin: 0 0 14px; font-size: 13px; line-height: 1.45; opacity: .7; }
+  #gate a { color: #ff6b82; }
+  #gate .row { display: flex; gap: 8px; }
+  #gate .err { font-size: 12px; color: #ff9b9b; margin: 0 0 10px; }
+</style>
+</head>
+<body>
+<div id="card">
+  <div class="title">
+    <img class="logo" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjxzdmcKICAgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIgogICB4bWxuczpjYz0iaHR0cDovL2NyZWF0aXZlY29tbW9ucy5vcmcvbnMjIgogICB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiCiAgIHhtbG5zOnN2Zz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICAgeG1sbnM6c29kaXBvZGk9Imh0dHA6Ly9zb2RpcG9kaS5zb3VyY2Vmb3JnZS5uZXQvRFREL3NvZGlwb2RpLTAuZHRkIgogICB4bWxuczppbmtzY2FwZT0iaHR0cDovL3d3dy5pbmtzY2FwZS5vcmcvbmFtZXNwYWNlcy9pbmtzY2FwZSIKICAgd2lkdGg9IjQ1MCIKICAgaGVpZ2h0PSIyNDIuMzgwODQiCiAgIHZpZXdCb3g9IjAgMCA0NTAgMjQyLjM4MDgzIgogICB2ZXJzaW9uPSIxLjIiCiAgIGlkPSJzdmcxMDk2NDUiCiAgIHNvZGlwb2RpOmRvY25hbWU9Ik11bmkgd29ybSBsb2dvLnN2ZyIKICAgaW5rc2NhcGU6dmVyc2lvbj0iMC45Mi4zICgyNDA1NTQ2LCAyMDE4LTAzLTExKSI+CiAgCiAgCiAgPGRlZnMKICAgICBpZD0iZGVmczEwNzkyIiAvPgogIDxnCiAgICAgaWQ9ImcxNjI3OTkiPgogICAgPHBhdGgKICAgICAgIGlua3NjYXBlOmNvbm5lY3Rvci1jdXJ2YXR1cmU9IjAiCiAgICAgICBpZD0icGF0aDEwMjY1MCIKICAgICAgIGQ9Ik0gMTg2LjU4MTY5LDE3NS4xMzA0MyBWIDg2LjU5ODAwNyBjIDAsMCAwLC0yNi44NDQ3NTQgLTI3LjAxMTc5LC0yNi44NDQ3NTQgLTI2Ljg0NDkxLDAgLTI2Ljg0NDkxLDI2Ljg0NDc1NCAtMjYuODQ0OTEsMjYuODQ0NzU0IHYgNjkuMjYyMTIzIGMgMCwwIDAsMTkuMjcwMyAtMTkuMjc2MjUsMTkuMjcwMyAtMTkuMjI4NDYyLDAgLTE5LjIyODQ2MiwtMTkuMjcwMyAtMTkuMjI4NDYyLC0xOS4yNzAzIFYgODYuNTk4MDA3IGMgMCwwIDAsLTI2Ljg0NDc1NCAtMjYuODkyNTQ1LC0yNi44NDQ3NTQgLTI2LjkyODI3MiwwIC0yNi45MjgyNzIsMjYuODQ0NzU0IC0yNi45MjgyNzIsMjYuODQ0NzU0IFYgMjEzLjM0MjkgSCAyNC45OTk5ODkgViA2Ny4zNjk1NDcgYyAwLDAgMCwtNDIuMzY5NTggNDIuMzI3NzQ0LC00Mi4zNjk1OCA0Mi4zMzM4NDcsMCA0Mi4zMzM4NDcsNDIuMzY5NTggNDIuMzMzODQ3LDQyLjM2OTU4IGwgMC4xNjY4OSw3My42Njk2MzMgYyAwLDAgLTAuMTY2ODksMy4zMzM5OSAzLjYyMDI3LDMuMzMzOTkgNC4wMzc4NiwwIDMuOTEyNSwtMy44NzA4MyAzLjkxMjUsLTMuODcwODMgViA2Ny4zNjk1NDcgYyAwLDAgMCwtNDIuMzY5NTggNDIuMjA4NjYsLTQyLjM2OTU4IDQyLjQxMTI2LDAgNDIuMzMzNyw0Mi4zNjk1OCA0Mi4zMzM3LDQyLjM2OTU4IGwgMC4wNzc5LDg4LjQ5MDU4MyBjIDAsMCAtMS4yNDY1LDI2Ljk3MDExIDI2Ljg5MjU1LDI2Ljk3MDExIDI4LjE3NDc4LDAgMjYuODg2NTksLTI2Ljk3MDExIDI2Ljg4NjU5LC0yNi45NzAxMSBsIDAuMDM1MSwtODguNDkwNTgzIGMgMCwwIDAsLTQyLjM2OTU4IDQyLjI1NjI4LC00Mi4zNjk1OCA0Mi4yODYwNywwIDQyLjI4NjA3LDQyLjM2OTU4IDQyLjI4NjA3LDQyLjM2OTU4IGwgMC4xMjUyLDczLjEzMjc5MyBjIDAsMCAtMC4xMjUyLDMuODcwODMgMy43NDU2MiwzLjg3MDgzIDMuODI4OTksMCAzLjgyODk5LC0zLjg3MDgzIDMuODI4OTksLTMuODcwODMgViAyOC42NjE5MjEgaCAxNS40MDU0MyBWIDE1NS44NjAxMyBjIDAsMCAwLDE5LjI3MDMgLTE5LjIzNDQyLDE5LjI3MDMgLTE5LjI3MDMsMCAtMTkuMjcwMywtMTkuMjcwMyAtMTkuMjcwMywtMTkuMjcwMyBWIDg2LjU5ODAwNyBjIDAsMCAwLC0yNi44NDQ3NTQgLTI2Ljg4NjU5LC0yNi44NDQ3NTQgLTI2Ljg1MDcxLDAgLTI2Ljg1MDcxLDI2Ljg0NDc1NCAtMjYuODUwNzEsMjYuODQ0NzU0IHYgODguNTMyNDIzIGMgMCwwIDAsNDIuMjUwMzMgLTQyLjMyNzg5LDQyLjI1MDMzIC00Mi4yOTIwMiwwIC00Mi4yOTIwMiwtNDIuMjUwMzMgLTQyLjI5MjAyLC00Mi4yNTAzMyIKICAgICAgIHN0eWxlPSJjbGlwLXJ1bGU6bm9uemVybztmaWxsOiNjYzM4NDc7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmU7c3Ryb2tlLXdpZHRoOjEuNTI2ODMxNzUiIC8+CiAgICA8cGF0aAogICAgICAgc3R5bGU9ImZpbGw6I2NmMjY0NTtmaWxsLW9wYWNpdHk6MTtmaWxsLXJ1bGU6bm9uemVybztzdHJva2U6bm9uZTtzdHJva2Utd2lkdGg6MS41MjY4MzE3NSIKICAgICAgIGQ9Im0gMzk0LjI4NDQ0LDI4LjY2MTk2OCBoIDMwLjcxNTYgViAyMTMuMzQyOTggaCAtMzAuNzE1NiB6IG0gMCwwIgogICAgICAgaWQ9InBhdGgxMDI2NTQiCiAgICAgICBpbmtzY2FwZTpjb25uZWN0b3ItY3VydmF0dXJlPSIwIiAvPgogICAgPHBhdGgKICAgICAgIHN0eWxlPSJmaWxsOiNjYzM4NDc7ZmlsbC1vcGFjaXR5OjE7ZmlsbC1ydWxlOm5vbnplcm87c3Ryb2tlOm5vbmU7c3Ryb2tlLXdpZHRoOjEuNTI2ODMxNzUiCiAgICAgICBkPSJtIDcxLjIwNDU4MywxNzUuMTMwNTEgLTAuMDQxMzMsLTczLjA5MTE0IGMgMCwwIDAsLTMuODcwNzk2IC0zLjgzNSwtMy44NzA3OTYgLTMuODY0NjY3LDAgLTMuODY0NjY3LDMuODcwNzk2IC0zLjg2NDY2NywzLjg3MDc5NiBWIDIxMy4zNDI5OCBIIDQ4LjEwNTc4NCBWIDg2LjU5ODEwNCBjIDAsMCAwLC0xOS4yMjg0NjcgMTkuMjIyNDY2LC0xOS4yMjg0NjcgMTkuMjM0NjAzLDAgMTkuMjM0NjAzLDE5LjIyODQ2NyAxOS4yMzQ2MDMsMTkuMjI4NDY3IHYgNjkuMjYyMTQ2IGMgMCwwIDAsMjYuOTcwMDYgMjYuODg2Mzk3LDI2Ljk3MDA2IDI2Ljk3NjA3LDAgMjYuOTc2MDcsLTI2Ljk3MDA2IDI2Ljk3NjA3LC0yNi45NzAwNiBWIDg2LjU5ODEwNCBjIDAsMCAtMC4zMzk4NywtMTkuMjI4NDY3IDE5LjE0NTEzLC0xOS4yMjg0NjcgMTkuMzEyLDAgMTkuMzEyLDE5LjIyODQ2NyAxOS4zMTIsMTkuMjI4NDY3IFYgMjEzLjM0Mjk4IGggLTE1LjM1NzggViAxMDIuMDM5MzcgYyAwLDAgMCwtMy44NzA3OTYgLTMuOTU0MiwtMy44NzA3OTYgLTMuNzQ1NiwwIC0zLjc0NTYsMy44NzA3OTYgLTMuNzQ1NiwzLjg3MDc5NiB2IDczLjA5MTE0IGMgMCwwIC0wLjUwMSw0Mi4yNTAzMyAtNDIuMzc1Niw0Mi4yNTAzMyAtNDEuODc0NCwwIC00Mi4yNDQyLC00Mi4yNTAzMyAtNDIuMjQ0MiwtNDIuMjUwMzMiCiAgICAgICBpZD0icGF0aDEwMjY1NiIKICAgICAgIGlua3NjYXBlOmNvbm5lY3Rvci1jdXJ2YXR1cmU9IjAiIC8+CiAgICA8cGF0aAogICAgICAgc3R5bGU9ImZpbGw6I2NjMzg0NztmaWxsLW9wYWNpdHk6MTtmaWxsLXJ1bGU6bm9uemVybztzdHJva2U6bm9uZTtzdHJva2Utd2lkdGg6MS41MjY4MzE3NSIKICAgICAgIGQ9Ik0gMjA5LjYzOTE4LDE1Ni4wMzMxOCBWIDI4LjY2MTk2OCBoIDE1LjQwNTYgViAxNDAuNTAyNDUgYyAwLDAgLTAuMzc1NzMsMy44NzA4IDMuODI5LDMuODcwOCA0LjI0MDQ3LDAgMy44MjksLTMuODcwOCAzLjgyOSwtMy44NzA4IFYgMjguNjYxOTY4IGggMTUuMzkzNDcgViAxNTUuODYwMjUgYyAwLDAgMS41ODY1MywxOS4yNzAyNiAtMTkuMjIyNDcsMTkuMjcwMjYgLTIwLjc3MzMzLDAgLTE5LjIzNDYsLTE5LjA5NzMzIC0xOS4yMzQ2LC0xOS4wOTczMyIKICAgICAgIGlkPSJwYXRoMTAyNjU4IgogICAgICAgaW5rc2NhcGU6Y29ubmVjdG9yLWN1cnZhdHVyZT0iMCIgLz4KICAgIDxwYXRoCiAgICAgICBzdHlsZT0iZmlsbDojY2MzODQ3O2ZpbGwtb3BhY2l0eToxO2ZpbGwtcnVsZTpub256ZXJvO3N0cm9rZTpub25lO3N0cm9rZS13aWR0aDoxLjUyNjgzMTc1IgogICAgICAgZD0ibSAzMDIuMDA2NTgsMTgyLjgzMDMxIHYgLTgwLjc5MDk0IGMgMCwwIDAsLTMuODcwNzk2IC0zLjk1NDIsLTMuODcwNzk2IC0zLjc1MTQsMCAtMy43NTE0LDMuODcwNzk2IC0zLjc1MTQsMy44NzA3OTYgViAyMTMuMzQyOTggSCAyNzguOTAxMzEgViA4Ni41OTgxMDQgYyAwLDAgLTAuMzY5OCwtMTkuMjI4NDY3IDE5LjE1MTA3LC0xOS4yMjg0NjcgMTkuMjI4NDYsMCAxOS4yMjg0NiwxOS4yMjg0NjcgMTkuMjI4NDYsMTkuMjI4NDY3IHYgNjkuMjYyMTQ2IGMgMCwwIDAsMjYuOTcwMDYgMjYuOTI4NCwyNi45NzAwNiAyNi45MjgyNywwIDI2LjkyODI3LC0yNi45NzAwNiAyNi45MjgyNywtMjYuOTcwMDYgViAyOC42NjE5NjggaCAxNS4zOTk1MyBWIDE4Mi44MzAzMSBjIDAsMCAwLDM0LjU1MDUzIC00Mi4zMjc4LDM0LjU1MDUzIC00Mi4yMDI2NiwwIC00Mi4yMDI2NiwtMzQuNTUwNTMgLTQyLjIwMjY2LC0zNC41NTA1MyIKICAgICAgIGlkPSJwYXRoMTAyNjYwIgogICAgICAgaW5rc2NhcGU6Y29ubmVjdG9yLWN1cnZhdHVyZT0iMCIgLz4KICA8L2c+Cjwvc3ZnPgo=" alt="Muni"><span class="sub">arrivals</span>
+    <div class="btns">
+      <button class="btn" id="b-walk" title="Show walking time from where I am" aria-label="Walking time">📍</button>
+      <button class="btn" id="b-add" title="Add a stop" aria-label="Add a stop">+</button>
+      <button class="btn" id="b-ref" title="Refresh now" aria-label="Refresh">↻</button>
+    </div>
+  </div>
+  <div class="addrow" id="addrow">
+    <input id="add-input" type="text" inputmode="numeric" autocomplete="off" placeholder="Stop ID, e.g. 12345" enterkeyhint="done">
+    <button class="go" id="add-go">Add</button>
+  </div>
+  <div class="nearbox" id="nearbox">
+    <button class="link" id="b-near">📍 Suggest stops near me</button>
+    <div id="nearby"></div>
+  </div>
+  <div id="banner"></div>
+  <div id="list"></div>
+  <div id="foot"></div>
+</div>
+
+<div id="gate">
+  <div class="box">
+    <h2>Add your 511 token</h2>
+    <p>Arrival times come from 511.org. Get a free token at <a href="https://511.org/open-data/token" target="_blank" rel="noopener noreferrer">511.org/open-data/token</a>, then paste it here. It's saved only in this browser and is sent only to 511.</p>
+    <div class="err" id="gate-err"></div>
+    <div class="row">
+      <input id="gate-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste token">
+      <button class="go" id="gate-go">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var LIMIT = 60, REFRESH = 90000, MAX_PER_STOP = 3;
+  var BASE = "https://api.511.org/transit/";
+
+  // ---- storage (may be blocked: every access is guarded) ----
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  var validKey = function (k) { return /^[A-Za-z0-9-]{16,64}$/.test(k); };
+  var validStop = function (s) { return /^\d{3,7}$/.test(s); };
+  var uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };
+
+  // ---- state: stops live in the URL hash (#s=1,2,3&w=1) and mirror to localStorage ----
+  var hp = new URLSearchParams(location.hash.replace(/^#/, ""));
+  var key = store.get("muniKey") || "";
+  if (hp.has("key")) {                         // one-time bootstrap: page#key=TOKEN
+    var k0 = (hp.get("key") || "").trim();
+    if (validKey(k0)) { key = k0; store.set("muniKey", k0); }
+  }
+  // Saved settings win. The #s= list only seeds a browser that has nothing saved yet: a Home Screen icon
+  // always reopens the address it was added with, so that old list must not override later changes.
+  var savedStops = store.get("muniStops"), savedWalk = store.get("muniWalk");
+  var stops = uniq(((savedStops !== null ? savedStops : (hp.has("s") ? hp.get("s") : "")) || "").split(",").filter(validStop));
+  var walk = savedWalk !== null ? savedWalk === "1" : hp.get("w") === "1";
+  var data = null, ts = 0, loading = false, error = null, pos = null, posTs = 0, walkErr = "";
+  var geo = {};
+  try { geo = JSON.parse(store.get("muniGeo") || "{}") || {}; } catch (e) { geo = {}; }
+
+  function persist() {
+    var h = "#s=" + stops.join(",") + (walk ? "&w=1" : "");
+    store.set("muniStops", stops.join(","));
+    store.set("muniWalk", walk ? "1" : "0");
+    try { history.replaceState(null, "", location.pathname + location.search + h); } catch (e) {}   // also drops any #key=
+  }
+
+  // ---- request tally (browsers can't read 511's RateLimit headers cross-origin) ----
+  var recent = function (l) { return (l || []).filter(function (t) { return Date.now() - t < 3600000; }); };
+  var reqs = [];
+  try { reqs = recent(JSON.parse(store.get("muniReqs") || "[]")); } catch (e) { reqs = []; }
+  function addReq() { reqs = recent(reqs); reqs.push(Date.now()); store.set("muniReqs", JSON.stringify(reqs)); }
+
+  // ---- tiny DOM helper (text only, never innerHTML) ----
+  function h(tag, props) {
+    var e = document.createElement(tag);
+    for (var p in (props || {})) {
+      var v = props[p];
+      if (p === "class") e.className = v;
+      else if (p.slice(0, 2) === "on") e.addEventListener(p.slice(2), v);
+      else if (v != null && v !== false) e.setAttribute(p, v);
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      e.append(c);
+    }
+    return e;
+  }
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---- titles from 511 data (same logic as the desktop widget) ----
+  var DIRS = { IB: "Inbound", OB: "Outbound", N: "Northbound", S: "Southbound", E: "Eastbound", W: "Westbound" };
+  var titleCase = function (t) { return t.toLowerCase().replace(/(^|[\s\/&-])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/\bMc([a-z])/g, function (m, c) { return "Mc" + c.toUpperCase(); }); };
+  var shortStop = function (n) { return titleCase(n).replace(/\s+(St|Ave|Blvd|Dr|Rd|Way|Pl)\b/g, ""); };
+  function autoTitle(visits, fallback) {
+    var byLine = visits.slice().sort(function (a, b) { return parseInt(a.line) - parseInt(b.line) || String(a.line).localeCompare(String(b.line)); });   // same order as the badge
+    var bases = uniq(byLine.map(function (v) { return v.n; }).filter(Boolean).map(function (n) { return titleCase(n.replace(/\s+(RAPID|EXPRESS|OWL|LIMITED)$/i, "")); }));
+    var dirs = uniq(visits.map(function (v) { return v.d; }).filter(Boolean));
+    var name = bases.length ? bases.slice(0, 2).join(" / ") : fallback;
+    return dirs.length === 1 ? name + " → " + (DIRS[dirs[0]] || dirs[0]) : name;
+  }
+  // Lines seen at each stop over time, so a stop that serves 5 and 5R keeps its line tags even when only one is running now.
+  function rememberLines(id, lines) {
+    var all = {};
+    try { all = JSON.parse(store.get("muniLines") || "{}") || {}; } catch (e) { all = {}; }
+    var cur = all[id] || [], u = uniq(cur.concat(lines));
+    if (u.length !== cur.length) { all[id] = u; store.set("muniLines", JSON.stringify(all)); }
+    return u;
+  }
+  var minsUntil = function (iso) { return Math.round((new Date(iso).getTime() - Date.now()) / 60000); };
+  var fmt = function (ms) { return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
+
+  function distM(lat1, lon1, lat2, lon2) {            // straight-line metres
+    var R = 6371000, rad = Math.PI / 180, dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+    var a = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.pow(Math.sin(dLon / 2), 2);
+    return 2 * R * Math.asin(Math.sqrt(a));
+  }
+  function walkBits(m) {                               // m = straight-line metres
+    var w = m * 1.3;                                   // +30% for the street grid
+    var mi = w / 1609.34;
+    return "≈ " + Math.max(1, Math.round(w / 80)) + " min walk · " + (mi < 0.1 ? "<0.1" : mi.toFixed(1)) + " mi";   // ~3 mph
+  }
+  function walkText(g) {
+    if (!walk || !pos || !g || g.length < 2) return "";
+    return walkBits(distM(pos.lat, pos.lon, g[0], g[1]));
+  }
+
+  // ---- fetching ----
+  function parse(j, ids) {
+    var d = j.ServiceDelivery.StopMonitoringDelivery;
+    d = Array.isArray(d) ? d[0] : d;
+    var vs = (d && d.MonitoredStopVisit) || [];
+    vs = Array.isArray(vs) ? vs : [vs];
+    var out = {};
+    ids.forEach(function (id) { out[id] = { name: null, v: [] }; });
+    vs.forEach(function (x) {
+      var jn = x.MonitoredVehicleJourney || {}, c = jn.MonitoredCall || {}, s = c.StopPointRef;
+      if (out[s] && !(jn.DestinationName && jn.DestinationName === c.StopPointName)) {   // skip trips that end here
+        out[s].name = c.StopPointName || out[s].name;
+        out[s].v.push({ line: jn.LineRef, n: jn.PublishedLineName, d: jn.DirectionRef, occ: jn.Occupancy, trk: !!jn.VehicleRef, term: jn.OriginName === c.StopPointName, t: c.ExpectedArrivalTime || c.ExpectedDepartureTime || c.AimedArrivalTime || c.AimedDepartureTime });
+      }
+    });
+    return out;
+  }
+  function getJSON(url) {
+    return fetch(url, { cache: "no-store", referrerPolicy: "no-referrer" }).then(function (res) {
+      if (res.status === 401 || res.status === 403) { var e = new Error("bad key"); e.badKey = true; throw e; }
+      if (res.status === 429) throw new Error("Rate limit reached. Try again later.");
+      if (!res.ok) throw new Error("511 returned HTTP " + res.status);
+      return res.text();
+    }).then(function (t) { return JSON.parse(t.replace(/^﻿/, "")); });
+  }
+  var again = false, loadT = null;
+  function failMsg(e) {
+    if (e && e.badKey) { key = ""; store.del("muniKey"); openGate("That token was rejected. Check it and try again."); return "Token rejected."; }
+    return (e && (e.message === "Load failed" || e.message === "Failed to fetch")) ? "No connection to 511." : (e && e.message) || "Something went wrong.";
+  }
+  function load() {
+    if (loading) { again = true; return; }
+    if (!key) { openGate(""); return; }
+    if (!stops.length) { data = {}; ts = Date.now(); error = null; update(); return; }
+    loading = true; error = null; update();
+    var ids = stops.slice();
+    // One stop: ask for just that stop (tiny). Several: one whole-agency request (still counts as 1).
+    var url = BASE + "StopMonitoring?api_key=" + encodeURIComponent(key) + "&agency=SF&format=json" + (ids.length === 1 ? "&stopCode=" + ids[0] : "");
+    addReq();
+    getJSON(url).then(function (j) {
+      data = parse(j, ids); ts = Date.now(); error = null;
+    }).catch(function (e) { error = failMsg(e); })
+      .then(function () { loading = false; update(); var g = ensureGeo(); if (again) { again = false; load(); } return g; });
+  }
+
+  // ---- walking time: phone location + cached stop coordinates ----
+  function getPos() {
+    return new Promise(function (resolve) {
+      if (!navigator.geolocation) { walkErr = "Location isn't available here."; return resolve(); }
+      navigator.geolocation.getCurrentPosition(function (p) {
+        pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }; posTs = Date.now(); walkErr = ""; resolve();
+      }, function () { walkErr = "Couldn't get your location."; pos = null; resolve(); }, { enableHighAccuracy: true, maximumAge: 60000, timeout: 15000 });
+    });
+  }
+  // All SF stops [id, name, lat, lon], fetched once (1 request) and cached in the browser.
+  var stopList = null;
+  function loadStopList() {
+    if (stopList) return Promise.resolve(stopList);
+    try { var c = JSON.parse(store.get("muniStopList") || "null"); if (c && c.l && c.l.length) { stopList = c.l; return Promise.resolve(stopList); } } catch (e) {}
+    addReq();
+    return getJSON(BASE + "stops?api_key=" + encodeURIComponent(key) + "&operator_id=SF&format=json").then(function (j) {
+      var pts = j.Contents.dataObjects.ScheduledStopPoint || [];
+      stopList = pts.map(function (s) { return [String(s.id), String(s.Name || ""), +parseFloat(s.Location.Latitude).toFixed(5), +parseFloat(s.Location.Longitude).toFixed(5)]; })
+        .filter(function (r) { return validStop(r[0]) && isFinite(r[2]) && isFinite(r[3]); });
+      store.set("muniStopList", JSON.stringify({ t: Date.now(), l: stopList }));
+      return stopList;
+    });
+  }
+  function ensureGeo() {
+    if (!walk || !key) return Promise.resolve();
+    var miss = stops.filter(function (id) { return !(id in geo); });
+    var p = Promise.resolve();
+    if (miss.length) {
+      p = loadStopList().then(function (list) {
+        var m = {}; list.forEach(function (r) { m[r[0]] = r; });
+        miss.forEach(function (id) { geo[id] = m[id] ? [m[id][2], m[id][3]] : null; });
+        store.set("muniGeo", JSON.stringify(geo));
+      }).catch(function () {});
+    }
+    return p.then(function () { return (!pos || Date.now() - posTs > 120000) ? getPos() : null; }).then(update);
+  }
+
+  // ---- "stops near me" ----
+  var near = { busy: false, msg: "", err: false, items: null, shown: 10 };
+  function findNearby() {
+    if (near.busy) return;
+    if (!key) { openGate(""); return; }
+    near = { busy: true, msg: "Finding your location…", err: false, items: null, shown: 10 }; renderNearby();
+    var here;
+    new Promise(function (res, rej) {
+      if (!navigator.geolocation) return rej(new Error("Location isn't available here."));
+      navigator.geolocation.getCurrentPosition(function (p) { res({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }); },
+        function () { rej(new Error("Couldn't get your location. Allow location access and try again.")); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+    }).then(function (p) {
+      here = p; pos = p; posTs = Date.now(); near.msg = "Looking up stops…"; renderNearby();
+      return loadStopList();
+    }).then(function (list) {
+      var c = list.map(function (r) { return { id: r[0], name: r[1], m: distM(here.lat, here.lon, r[2], r[3]), svc: {} }; })
+        .filter(function (r) { return r.m <= 1200; }).sort(function (a, b) { return a.m - b.m; }).slice(0, 60);
+      if (!c.length) throw new Error("No Muni stops within about 0.75 mile of you.");
+      near.msg = "Checking which buses stop there…"; renderNearby();
+      var want = {}; c.forEach(function (r) { want[r.id] = r; });
+      addReq();
+      return getJSON(BASE + "StopMonitoring?api_key=" + encodeURIComponent(key) + "&agency=SF&format=json").then(function (j) {
+        var d = j.ServiceDelivery.StopMonitoringDelivery; d = Array.isArray(d) ? d[0] : d;
+        var vs = (d && d.MonitoredStopVisit) || []; vs = Array.isArray(vs) ? vs : [vs];
+        vs.forEach(function (x) {
+          var jn = x.MonitoredVehicleJourney || {}, cc = jn.MonitoredCall || {}, r = want[cc.StopPointRef];
+          if (!r || !jn.LineRef || (jn.DestinationName && jn.DestinationName === cc.StopPointName)) return;
+          var dest = jn.DestinationName || (DIRS[jn.DirectionRef] || "");
+          (r.svc[dest] = r.svc[dest] || []).indexOf(jn.LineRef) < 0 && r.svc[dest].push(jn.LineRef);
+        });
+        var served = c.filter(function (r) { return Object.keys(r.svc).length; }), idle = c.filter(function (r) { return !Object.keys(r.svc).length; });
+        return served.concat(idle);
+      });
+    }).then(function (items) { near.items = items; near.msg = ""; near.acc = here.acc; })
+      .catch(function (e) { near.items = null; near.msg = failMsg(e); near.err = true; })
+      .then(function () { near.busy = false; renderNearby(); update(); });
+  }
+  function addNearby(id) {
+    if (stops.indexOf(id) < 0) { stops.push(id); persist(); }
+    renderNearby(); update();
+    clearTimeout(loadT); loadT = setTimeout(load, 1200);      // several quick adds share one request
+  }
+  var lineSort = function (a, b) { return parseInt(a) - parseInt(b) || String(a).localeCompare(String(b)); };
+  function renderNearby() {
+    $("b-near").disabled = near.busy;
+    var box = $("nearby"); box.textContent = "";
+    if (near.msg) box.append(h("div", { class: "nmsg" + (near.err ? " err" : "") }, near.msg));
+    if (near.items) {
+      if (near.acc) {
+        var rough = near.acc > 250;
+        box.append(h("div", { class: "nmsg" + (rough ? " err" : "") }, "Your location is accurate to about " + Math.round(near.acc) + " m." +
+          (rough ? " That's rough, so distances may be off. Turn on Precise Location for this site in Settings, or go outside, and search again." : "")));
+      }
+      near.items.slice(0, near.shown).forEach(function (r) {
+        var dests = Object.keys(r.svc), svc = h("div", { class: "nsvc" });
+        if (!dests.length) svc.append("No buses right now");
+        dests.slice(0, 3).forEach(function (d, i) {
+          if (i) svc.append(h("br"));
+          svc.append(h("b", null, r.svc[d].sort(lineSort).join(", ")), d ? " → " + shortStop(d) : "");
+        });
+        var added = stops.indexOf(r.id) >= 0;
+        box.append(h("div", { class: "nrow" },
+          h("div", { class: "ninfo" }, h("div", { class: "nname" }, shortStop(r.name)), h("div", { class: "nsub" }, "stop " + r.id + " · " + walkBits(r.m)), svc),
+          h("button", { class: "nadd", disabled: added ? "disabled" : null, onclick: function () { addNearby(r.id); } }, added ? "Added" : "Add")));
+      });
+      var rest = near.items.length - near.shown;
+      if (rest > 0) box.append(h("button", { class: "link", onclick: function () { near.shown += 10; renderNearby(); } }, "Show " + Math.min(10, rest) + " more"));
+      box.append(h("div", { class: "nnote" }, "Uses your location (it stays on this phone) and 1–2 of your 511 requests."));
+    }
+  }
+
+  // ---- rendering (shell is static; only banner/list/foot are rebuilt) ----
+  var prevVals = {};
+  function update() {
+    $("b-ref").classList.toggle("busy", loading);
+    $("b-walk").classList.toggle("on", walk);
+    $("b-add").textContent = $("addrow").classList.contains("open") ? "×" : "+";
+
+    var banner = $("banner"); banner.textContent = "";
+    if (error) banner.append(h("div", { class: "stale" }, (data && ts ? "Couldn't refresh — showing " + fmt(ts) + " data. " : "Couldn't load. ") + error));
+    else if (walk && walkErr) banner.append(h("div", { class: "stale" }, walkErr));
+
+    var list = $("list"); list.textContent = "";
+    var vals = {}, seenEst = false, seenCrowd = false;   // which footer legend items are needed
+    if (!stops.length) list.append(h("div", { class: "none" }, "No stops yet. Tap + and enter a stop ID."));
+    stops.forEach(function (id) {
+      var entry = data ? data[id] : null, visits = entry ? entry.v : [];
+      var lines = rememberLines(id, uniq(visits.map(function (v) { return v.line; }))).sort(function (a, b) { return parseInt(a) - parseInt(b) || String(a).localeCompare(String(b)); });
+      var title = entry && visits.length ? autoTitle(visits, (entry.name && shortStop(entry.name)) || "Stop " + id) : (entry && entry.name && shortStop(entry.name)) || "Stop " + id;
+      var where = entry && entry.name ? shortStop(entry.name) : "";
+      var badge = lines.length ? (lines.length > 3 ? lines.slice(0, 3).join(" / ") + " +" : lines.join(" / ")) : "?";
+      var head = h("div", { class: "head" },
+        h("span", { class: "badge" }, badge), h("span", { class: "label" }, title),
+        h("span", { class: "remove", title: "Remove this stop", role: "button", "aria-label": "Remove stop " + id, onclick: function () { removeStop(id); } }, "×"));
+      var block = h("div", { class: "block" }, head);
+      if (!entry) { block.append(h("div", { class: "none" }, error ? "No data" : "Loading…")); list.append(block); return; }
+      var wt = walkText(geo[id]);
+      block.append(h("div", { class: "where" }, (where ? where + " · " : "") + "stop " + id, wt ? h("span", { class: "walk" }, wt) : null));
+      var times = visits.map(function (v) { return { line: v.line, m: minsUntil(v.t), est: !v.trk, term: !!v.term, crowd: ["standingAvailable", "crushedStandingRoomOnly", "full", "notAcceptingPassengers"].indexOf(v.occ) >= 0 }; })
+        .filter(function (t) { return !isNaN(t.m) && t.m >= 0; })
+        // Hide an untracked time that is probably a duplicate of a tracked bus on the same line (within 2 min).
+        // Keep them at terminals (trips that start at this stop), where untracked estimates are normal.
+        .filter(function (t, i, all) { return !(t.est && !t.term && all.some(function (o) { return !o.est && o.line === t.line && Math.abs(o.m - t.m) <= 2; })); })
+        .sort(function (a, b) { return a.m - b.m; }).slice(0, MAX_PER_STOP);
+      times.forEach(function (t) { if (t.est) seenEst = true; if (t.crowd) seenCrowd = true; });
+      if (!times.length) block.append(h("div", { class: "none" }, visits.length === 0 ? "No predictions right now (check the stop ID)" : "No predictions right now"));
+      else {
+        var row = h("div", { class: "times" });
+        times.forEach(function (t, k) {
+          var val = t.m === 0 ? "Now" : String(t.m), vk = id + ":" + k;
+          var num = h("span", { class: k === 0 ? "big" : "small" }, val);
+          vals[vk] = val;
+          if (prevVals[vk] !== undefined && prevVals[vk] !== val && num.animate) num.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 2400, easing: "ease-in-out" });
+          row.append(h("span", null, t.est ? h("span", { class: "tilde", title: "No bus tracked yet" }, "~") : null, num, t.m === 0 ? null : h("span", { class: "unit" }, "min"), t.crowd ? h("span", { class: "crowd", title: "Standing room only" }) : null, lines.length > 1 ? h("span", { class: "tag" }, t.line) : null));
+        });
+        block.append(row);
+      }
+      list.append(block);
+    });
+    prevVals = vals;
+
+    var left = Math.max(0, LIMIT - recent(reqs).length);
+    var foot = $("foot"); foot.textContent = "";
+    if (seenEst || seenCrowd) foot.append(h("div", { class: "foot" }, seenEst ? "~ no bus tracked yet" : null, seenEst && seenCrowd ? "  ·  " : null, seenCrowd ? h("span", null, h("span", { class: "crowd" }), "standing room only") : null));
+    foot.append(h("div", { class: "foot" }, "Updated " + (ts ? fmt(ts) : "—")),
+      h("div", { class: "foot" + (left <= 6 ? " low" : "") }, left + " of " + LIMIT + " requests left (estimated)"),
+      h("div", { class: "foot" }, h("a", { onclick: function () { openGate(""); } }, "Change token")));
+  }
+
+  // ---- actions ----
+  function removeStop(id) { stops = stops.filter(function (x) { return x !== id; }); persist(); update(); }
+  function addStop() {
+    var el = $("add-input"), id = (el.value || "").trim();
+    if (!validStop(id)) { el.classList.add("bad"); return; }
+    el.classList.remove("bad"); el.value = "";
+    $("addrow").classList.remove("open"); $("nearbox").classList.remove("open");
+    if (stops.indexOf(id) < 0) { stops.push(id); persist(); load(); } else update();
+  }
+  $("b-add").addEventListener("click", function () {
+    var row = $("addrow"); row.classList.toggle("open");
+    $("nearbox").classList.toggle("open", row.classList.contains("open"));
+    if (row.classList.contains("open")) $("add-input").focus();
+    update();
+  });
+  $("add-go").addEventListener("click", addStop);
+  $("b-near").addEventListener("click", findNearby);
+  $("add-input").addEventListener("keydown", function (e) { if (e.key === "Enter") addStop(); });
+  $("add-input").addEventListener("input", function () { this.classList.remove("bad"); });
+  $("b-ref").addEventListener("click", function () { if (walk) posTs = 0; load(); });
+  $("b-walk").addEventListener("click", function () {
+    walk = !walk; walkErr = ""; persist(); update();
+    if (walk) ensureGeo();
+  });
+
+  // ---- token prompt ----
+  function openGate(msg) {
+    $("gate-err").textContent = msg || "";
+    $("gate-input").value = "";
+    $("gate").classList.add("open");
+    setTimeout(function () { $("gate-input").focus(); }, 50);
+  }
+  function saveKey() {
+    var k = ($("gate-input").value || "").trim();
+    if (!validKey(k)) { $("gate-err").textContent = "That doesn't look like a 511 token."; return; }
+    key = k; store.set("muniKey", k);
+    $("gate").classList.remove("open");
+    load();
+  }
+  $("gate-go").addEventListener("click", saveKey);
+  $("gate-input").addEventListener("keydown", function (e) { if (e.key === "Enter") saveKey(); });
+
+  // ---- timers: refresh only while the page is visible ----
+  setInterval(function () {
+    if (document.hidden || !key) return;
+    if (Date.now() - ts >= REFRESH - 5000) load(); else update();
+  }, 30000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden || !key) return;
+    if (Date.now() - ts > 45000) load(); else update();
+  });
+
+  persist();
+  update();
+  if (key) load(); else openGate("");
+})();
+</script>
+</body>
+</html>
