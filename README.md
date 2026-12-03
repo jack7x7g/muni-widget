@@ -1,3 +1,4 @@
+<img width="302" height="733" alt="Screenshot 2026-12-01 at 9 33 01 AM" src="https://github.com/user-attachments/assets/3953d9d9-44fa-4a51-ac37-fd9eff8f759a" />
 # Muni Arrivals
 
 A macOS desktop widget that shows live [SF Muni](https://www.sfmta.com/) arrival times for the stops you care about, in a smoky-glass card that sits on your desktop like the built-in Apple widgets.
